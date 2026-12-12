@@ -4,6 +4,8 @@ Notable changes per release. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+- When the TV cannot open its private storage directory, settings use the latest value saved in the fallback store.
+
 ## 1.0.5 - 2026-10-29
 
 The next video is prepared in the background while the current one plays, with normal loading as a fallback. This release also adds automated release summaries and improves playback test coverage.
