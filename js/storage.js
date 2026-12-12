@@ -48,7 +48,7 @@ function storageHasFilesystem() {
 // write reports whoever answered most recently, not where settings live.
 function storageBackend() {
   if (storageHasPreference()) return 'preference';
-  if (storageHasFilesystem() && storageReady) return 'wgt-private';
+  if (storageHasFilesystem() && storageReady && storageFsDir) return 'wgt-private';
   return 'localStorage';
 }
 
@@ -118,6 +118,7 @@ function storageFileSet(key, value) {
     storagePending[key] = String(value);
     return true;
   }
+  if (!storageFsDir) return false;
   storageFsCache[key] = String(value);
   storageFlushFile();
   return true;
@@ -160,9 +161,17 @@ function storageFlushFile() {
 // Reads the durable file once. Nothing writes to it until this settles, so
 // the snapshot is the previous run's state, untouched by this one.
 function storageInitFile(onReady) {
-  if (!storageHasFilesystem()) {
+  function unavailable() {
+    storageFsDir = null;
+    storageFsCache = {};
+    storageFileSnapshot = null;
+    storagePending = {};
     storageReady = true;
     if (onReady) onReady(null);
+  }
+
+  if (!storageHasFilesystem()) {
+    unavailable();
     return;
   }
 
@@ -200,13 +209,9 @@ function storageInitFile(onReady) {
       }, function () {
         settle(null);
       }, 'UTF-8');
-    }, function () {
-      storageReady = true;
-      if (onReady) onReady(null);
-    }, 'rw');
+    }, unavailable, 'rw');
   } catch (e) {
-    storageReady = true;
-    if (onReady) onReady(null);
+    unavailable();
   }
 }
 
