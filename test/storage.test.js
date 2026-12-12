@@ -181,10 +181,14 @@ function fakeFilesystem(opts) {
   for (const opts of [{ resolveFails: true }, { resolveThrows: true }]) {
     const fsys = fakeFilesystem(opts);
     const t = load({ tizen: { filesystem: fsys.filesystem } });
+    t.ctx.storageSet('k', 'queued');
     let restored = 'unset';
     t.ctx.storageInitFile(s => { restored = s; });
     assert.strictEqual(restored, null, 'no directory means no saved state');
+    assert.strictEqual(t.ctx.storageBackend(), 'localStorage');
+    assert.strictEqual(t.ctx.storageFileSet('k', 'file only'), false);
     assert.strictEqual(t.ctx.storageSet('k', 'v'), true, 'the other backends still take the write');
+    assert.strictEqual(t.ctx.storageGet('k'), 'v', 'a queued value must not hide a later fallback write');
     t.ctx.storageInitFile();
   }
 }
