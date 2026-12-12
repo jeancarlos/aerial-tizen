@@ -4,6 +4,10 @@ Notable changes per release. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+## 1.0.7 - 2026-12-12
+
+- Maintenance release.
+
 ## 1.0.6 - 2026-12-12
 
 - When the TV cannot open its private storage directory, settings use the latest value saved in the fallback store.
