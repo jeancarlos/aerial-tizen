@@ -73,7 +73,7 @@ demo_ids=$(grep -o ' id="[^"]*"' "$OUT/site/index.html" | sort -u)
 check [ -z "$(comm -23 <(echo "$app_ids") <(echo "$demo_ids"))" ]
 
 msg="The demo page is the app page with no TV-only leftovers"
-check [ -z "$(grep -E 'WEBAPIS|avplayer' "$OUT/site/index.html")" ]
+check [ -z "$(grep -E 'WEBAPIS|avplayer|wrt:service' "$OUT/site/index.html")" ]
 
 msg="Every script the app page loads is in the demo page, in the same order"
 app_js=$(grep -o 'src="js/[^"]*"' "$ROOT/index.html")

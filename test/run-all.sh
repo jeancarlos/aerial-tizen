@@ -11,6 +11,11 @@ echo "== player =="
 if node "$DIR/player.test.js"; then :; else failed=1; fi
 
 echo
+echo "== relay =="
+if node "$DIR/relay.test.js"; then :; else failed=1; fi
+if node "$DIR/service.test.js"; then :; else failed=1; fi
+
+echo
 echo "== worker =="
 if node "$DIR/worker.test.mjs"; then :; else failed=1; fi
 

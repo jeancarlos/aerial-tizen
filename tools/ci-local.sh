@@ -5,7 +5,7 @@ set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 cd "$(git rev-parse --show-toplevel)"
 echo "ci-local: syntax"
-for f in js/*.js demo/*.js test/*.js worker/*.mjs test/*.mjs; do [ -e "$f" ] && node --check "$f"; done
+for f in js/*.js service/*.js demo/*.js test/*.js worker/*.mjs test/*.mjs; do [ -e "$f" ] && node --check "$f"; done
 for f in *.sh demo/*.sh test/*.sh tools/*.sh; do [ -e "$f" ] && bash -n "$f"; done
 echo "ci-local: lint"
 npm run --silent lint

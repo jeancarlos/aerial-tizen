@@ -11,7 +11,7 @@ bash demo/build.sh site && python3 -m http.server -d site 8080
 # open http://localhost:8080/
 ```
 
-Over plain http it plays the browser-decodable H.264 1080p variant of each video. Over https it cannot: Apple serves the aerials from `sylvan.apple.com` over http only, and signs that host with a private Apple CA no browser trusts, so an https page can load neither scheme. On https the simulator falls back to a still frame of each video (committed under `demo/assets/thumbs`, regenerate with `bash tools/make-thumbs.sh --demo`), which is what the [published demo](https://aerial.jeansouza.dev/) shows. Append `?stills` to see that mode locally.
+Over plain http it plays the browser-decodable H.264 1080p variant of each video. Over https it cannot: Apple redirects the aerials on `sylvan.apple.com` from http to https, and signs that host with an Apple CA that browsers outside Apple's systems do not trust, so an https page can load neither scheme. On https the simulator falls back to a still frame of each video (committed under `demo/assets/thumbs`, regenerate with `bash tools/make-thumbs.sh --demo`), which is what the [published demo](https://aerial.jeansouza.dev/) shows. Append `?stills` to see that mode locally.
 
 | Key | Action |
 |---|---|
@@ -62,6 +62,8 @@ var AERIAL_TELEMETRY = { clientToken: '<datadog client token>', site: 'datadoghq
 | `rebuffer_end` | The stall ended, with the count and its duration |
 | `playback_failure` | URL, URL index, attempt, retry count, phase, reason |
 | `video_skipped` | Every URL failed, with the consecutive-failure streak |
+| `relay_started` | The relay service had to be started, and how long it took |
+| `relay_unavailable` | The relay service never answered, so direct URLs are used |
 | `category_empty` | The chosen category matched nothing, so the whole catalog was used |
 | `storage_probe` | Storage backend probe |
 | `storage_probe_file` | File storage probe |
@@ -74,13 +76,25 @@ var AERIAL_TELEMETRY = { clientToken: '<datadog client token>', site: 'datadoghq
 Apple's CDN drops connections under load, so nothing here assumes a URL works.
 
 1. The URL is retried twice, after 1s and then 3s.
-2. When the retries are spent, the next URL is tried: the LAN server if one is configured, then http, then https.
+2. When the retries are spent, the next URL is tried: the LAN server if one is configured, then the relay if it is running, then http, then https.
 3. When every URL is spent the video is skipped. That skip delay starts at 2s and doubles per consecutive failure up to 60s.
 4. The first video that buffers clears the streak.
 
 A 20-second watchdog covers the three ways a stream can stop without reporting an error: a prepare callback that never arrives, initial buffering that never completes, and a stall mid-video. A stalled stream goes back into the retry sequence. A video the viewer paused never trips it; the watchdog re-arms and keeps waiting until playback resumes.
 
 The loading indicator only appears on a cold start, because after the first video the preload thumbnail covers each transition. It comes back when a failure streak means nothing is playing.
+
+## The relay
+
+Apple answers every http request for an aerial with a redirect to https, and signs that host with its own CA. TVs do not trust it, so AVPlay refuses the stream with `InvalidAccessError`. `service/relay.js` is a Tizen web service packaged with the app. It listens on `127.0.0.1:18643`, fetches the video, checks the certificate against Apple's public roots, and passes the bytes on. It serves only Apple's aerial paths.
+
+It also moves each movie's index to the front. Apple's files end with it (`moov` after `mdat`), and Tizen 5.0 reads a stream from start to end, so without this the TV downloads hundreds of megabytes before the first frame. The relay reads the index once, shifts its chunk offsets by its own length and answers ranges over that layout. A file it does not understand passes through unchanged.
+
+A prepared video is not read until the current one ends, and Apple drops the connection within minutes. The relay then continues from the same byte as soon as the player reads again. Without that, Tizen 5.0 froze partway through the next video.
+
+`js/relay.js` probes the service before each video and starts it when it does not answer, because the TV may stop it at any time. If it has not answered after 12 seconds, the app uses the direct URLs until it is reopened.
+
+The service runs on the TV's own Node, which is 4.4.3 on Tizen 5.0, so it is ES5 with no `Buffer.from`.
 
 ## Storage
 
@@ -105,6 +119,8 @@ The scripts are plain globals loaded in a fixed order.
 | `js/telemetry.js` | Event reporting, silent and network-free unless configured |
 | `js/catalog.js` | Generated `var CATALOG` |
 | `js/settings.js` | Defaults, the menu model, persistence with range clamping |
+| `js/relay.js` | Finding and starting the relay service |
+| `service/relay.js` | The relay service: Apple's certificate, and the movie index moved first |
 | `js/player.js` | Playlist and AVPlay lifecycle, preload, info overlay, retries, watchdog |
 | `js/menu.js` | Settings menu and the LAN server connection test |
 | `js/debug.js` | The on-screen board and the boot-time backend probe |

@@ -4,6 +4,11 @@ Notable changes per release. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+- Plays again on TVs that refuse Apple's certificate. Apple now redirects the videos to https under its own CA, so a small service inside the app fetches them, checks that certificate and hands them to the player.
+- Videos start without downloading the whole file first on TVs that read a stream front to back.
+- Supports Tizen 5.0 on 2019 TVs.
+- `deploy.sh` and `tvdeploy.sh` package `js/i18n.js`, which the menu needs.
+
 ## 1.0.7 - 2026-12-12
 
 - Maintenance release.

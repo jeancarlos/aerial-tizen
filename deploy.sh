@@ -28,10 +28,11 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 echo "==> Staging runtime files..."
-mkdir -p "$STAGE/css" "$STAGE/js"
+mkdir -p "$STAGE/css" "$STAGE/js" "$STAGE/service"
 cp "$DIR/config.xml" "$DIR/icon.png" "$DIR/index.html" "$STAGE/"
 cp "$DIR/css/style.css" "$STAGE/css/"
-for name in catalog storage telemetry settings player menu debug main; do
+cp "$DIR/service/relay.js" "$STAGE/service/"
+for name in i18n storage telemetry catalog settings relay player menu debug main; do
   cp "$DIR/js/$name.js" "$STAGE/js/"
 done
 if [ -f "$DIR/js/local-config.js" ]; then

@@ -83,10 +83,11 @@ fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 trap 'printf "\033[31mNothing installed. %s failed at line %s.\033[0m\n" "$BASH_COMMAND" "$LINENO" >&2' ERR
-mkdir -p "$STAGE/js" "$STAGE/css" "$DIR/preload"
+mkdir -p "$STAGE/js" "$STAGE/css" "$STAGE/service" "$DIR/preload"
 cp "$DIR/config.xml" "$DIR/icon.png" "$DIR/index.html" "$STAGE/"
 cp "$DIR/css/style.css" "$STAGE/css/"
-for name in catalog storage telemetry settings player menu debug main; do
+cp "$DIR/service/relay.js" "$STAGE/service/"
+for name in i18n storage telemetry catalog settings relay player menu debug main; do
   cp "$DIR/js/$name.js" "$STAGE/js/"
 done
 if [ -f "$DIR/js/local-config.js" ]; then

@@ -13,7 +13,7 @@ module.exports = [
   { ignores: ['coverage/**', 'node_modules/**', 'preload/**'] },
   js.configs.recommended,
   {
-    files: ['js/**/*.js', 'demo/**/*.js'],
+    files: ['js/**/*.js', 'service/**/*.js', 'demo/**/*.js'],
     languageOptions: { ecmaVersion: 5, sourceType: 'script', globals: browser },
     rules: {
       'no-undef': 'off',

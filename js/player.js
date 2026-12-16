@@ -144,14 +144,14 @@ function stopPlayback() {
 
 function getVideoUrls(index) {
   var url = CATALOG[index].url;
-  var urls = [url, url.replace('http://', 'https://')];
+  var urls = [relayUrl(url), url, url.replace('http://', 'https://')];
   if (settings.devMode && settings.customServerEnabled) {
     urls.unshift(joinUrl(settings.customServerUrl, fileName(url)));
   }
   // An https catalog entry is its own secure fallback, and a custom server can
   // be handed the address it is already serving: a repeated URL would only
   // spend the retry budget twice on the same dead host.
-  return urls.filter(function (u, i) { return urls.indexOf(u) === i; });
+  return urls.filter(function (u, i) { return u && urls.indexOf(u) === i; });
 }
 
 function skipAfterError() {
@@ -224,7 +224,9 @@ function prepareNextVideo() {
 
 function startVideo(index, token) {
   showInfo(index);
-  tryPlay({ index: index, token: token, urls: getVideoUrls(index), urlIndex: 0, retry: 0, attempt: 0 });
+  relayEnsure(function () {
+    tryPlay({ index: index, token: token, urls: getVideoUrls(index), urlIndex: 0, retry: 0, attempt: 0 });
+  });
 }
 
 function runIsLive(run) {

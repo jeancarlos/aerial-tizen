@@ -59,7 +59,7 @@ function boot(opts) {
     ctx.tizen.filesystem = { resolve: (where, ok) => ok(dir) };
   }
   vm.createContext(ctx);
-  for (const f of ['i18n', 'storage', 'telemetry', 'settings', 'player', 'menu', 'debug']) {
+  for (const f of ['i18n', 'storage', 'telemetry', 'settings', 'relay', 'player', 'menu', 'debug']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), ctx, { filename: path.join(__dirname, '../js', f + '.js') });
   }
   // Virtual clock: a test says how long it waited, and the clock decides what
@@ -116,6 +116,40 @@ const { PRELOAD_FADE_MS, BUFFER_TIMEOUT_MS, RETRY_DELAYS_MS, ERROR_SKIP_MS, MAX_
   vm.runInContext("settings.category = 'space'; buildPlaylist(); playVideo(takeNext());", t.ctx);
   t.advance(PRELOAD_FADE_MS);
   assert.ok(['http://x/v3.mov', 'http://x/v4.mov'].includes(t.opened[1]), 'category change must drop the prefetched video');
+}
+
+{
+  const relay = { up: true, probes: 0 };
+  const prebuffered = [];
+  const extra = {
+    CATALOG: [0, 1].map(i => ({ url: 'http://sylvan.apple.com/Videos/v' + i + '.mov', label: 'L' + i, description: '', category: 'sea' })),
+    XMLHttpRequest: function () {
+      this.open = () => {};
+      this.send = () => { relay.probes++; this.status = relay.up ? 200 : 0; this.onloadend(); };
+    }
+  };
+  const t = boot({ extra });
+  Object.assign(t.ctx.tizen, { ApplicationControl: function () {} });
+  t.ctx.tizen.application.launchAppControl = () => {};
+  t.ctx.webapis.avplaystore = { getPlayer: () => ({ ...t.ctx.webapis.avplay, open: url => prebuffered.push(url), setListener() {}, prepareAsync() {} }) };
+  vm.runInContext("loadSettings(); settings.videoOrder = 'sequential'; buildPlaylist(); playVideo(pickNext());", t.ctx);
+  t.advance(PRELOAD_FADE_MS);
+  assert.deepStrictEqual(t.opened, ['http://127.0.0.1:18643/Videos/v0.mov'], 'a video must come through the relay when it is up');
+  t.listener().onbufferingcomplete();
+  assert.deepStrictEqual(prebuffered, ['http://127.0.0.1:18643/Videos/v1.mov'], 'and so must the next one, in the background');
+  assert.deepStrictEqual(JSON.parse(vm.runInContext('JSON.stringify(getVideoUrls(0))', t.ctx)),
+    ['http://127.0.0.1:18643/Videos/v0.mov', 'http://sylvan.apple.com/Videos/v0.mov', 'https://sylvan.apple.com/Videos/v0.mov'],
+    'the direct addresses stay as the fallback');
+
+  relay.up = false;
+  t.opened.length = 0;
+  vm.runInContext('playVideo(1); playVideo(0);', t.ctx);
+  t.advance(PRELOAD_FADE_MS);
+  assert.deepStrictEqual(t.opened, [], 'a video waits for a relay that has to be started');
+  vm.runInContext('stopPlayback();', t.ctx);
+  relay.up = true;
+  t.advance(1000);
+  assert.deepStrictEqual(t.opened, [], 'and is not started after the viewer left');
 }
 
 {

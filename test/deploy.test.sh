@@ -15,7 +15,7 @@ ok()   { passed=$((passed + 1)); echo "  ✓ $1"; }
 fail() { failed=$((failed + 1)); echo "  ✗ $1"; echo "$2" | sed 's/^/      /'; }
 
 mkdir -p "$TMP/repo" "$TMP/stubs" "$TMP/real"
-(cd "$ROOT" && cp -r config.xml icon.png index.html css js tools tvdeploy.sh deploy.sh "$TMP/repo/")
+(cd "$ROOT" && cp -r config.xml icon.png index.html css js service tools tvdeploy.sh deploy.sh "$TMP/repo/")
 for tool in bash sh sed awk grep cut head tail tr mktemp rm cp mv mkdir du seq timeout dirname cat printf env sleep ls wc kill; do
   path="$(command -v "$tool" 2>/dev/null || true)"
   [ -z "$path" ] || ln -sf "$path" "$TMP/real/$tool"
@@ -32,6 +32,14 @@ expect() {
 refuse() {
   local name="$1" out="$2"
   if echo "$out" | grep -q "Nothing installed\."; then fail "$name" "$out"; else ok "$name"; fi
+}
+
+# Everything index.html and config.xml point at, except the optional local config.
+needed="$(sed -n 's/.*src="\(js\/[^"]*\)".*/\1/p' "$ROOT/index.html" | grep -v local-config; sed -n 's/.*<tizen:content src="\([^"]*\)".*/\1/p' "$ROOT/config.xml")"
+complete() {
+  local name="$1" listing="$2" f missing=""
+  for f in $needed; do grep -qx "./$f" "$listing" || missing="$missing $f"; done
+  if [ -z "$missing" ]; then ok "$name"; else fail "$name" "missing:$missing"; fi
 }
 
 node -e '
@@ -67,8 +75,10 @@ script="$(cat "$STUB_LOG.script")"
 expect "tvdeploy: the install script targets the address it was given" "sdb connect 127\.0\.0\.1:$PORT" "$script"
 expect "tvdeploy: the install picks the device that matches that address" 'awk -v a="127\.0\.0\.1:'"$PORT"'"' "$script"
 
-reset_stubs; stub docker 'exit 0'
+reset_stubs; stub docker 'for a in "$@"; do case "$a" in *:/stage) (cd "${a%:/stage}" && find . -type f > "$STUB_LOG.staged");; esac; done'
+ln -sf "$(command -v find)" "$TMP/real/find"
 out="$(tv --tv 127.0.0.1)"
+complete "tvdeploy: the package holds every file the app loads" "$STUB_LOG.staged"
 expect "tvdeploy: a clean deploy says Done" "Done\. The app is installed on 127\.0\.0\.1" "$out"
 refuse "tvdeploy: a clean deploy never says nothing was installed" "$out"
 
@@ -96,8 +106,9 @@ expect "deploy: a failed package says nothing was installed" "Nothing installed\
 reset_stubs; stub tizen 'case "$1" in package) for a in "$@"; do last="$a"; done; : > "$last/Aerial Screensaver.wgt";; install) exit 1;; esac'
 expect "deploy: a refused install says nothing was installed" "Nothing installed\. The TV refused the install" "$(dp)"
 
-reset_stubs; stub tizen 'case "$1" in package) for a in "$@"; do last="$a"; done; : > "$last/Aerial Screensaver.wgt";; esac'
+reset_stubs; stub tizen 'case "$1" in package) for a in "$@"; do last="$a"; done; (cd "$last" && find . -type f > "$STUB_LOG.staged"); : > "$last/Aerial Screensaver.wgt";; esac'
 out="$(dp)"
+complete "deploy: the package holds every file the app loads" "$STUB_LOG.staged"
 expect "deploy: a clean deploy says Done" "Done!" "$out"
 refuse "deploy: a clean deploy never says nothing was installed" "$out"
 

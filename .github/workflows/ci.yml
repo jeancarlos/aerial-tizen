@@ -20,7 +20,7 @@ jobs:
           node-version: "22"
       - name: syntax
         run: |
-          for f in js/*.js demo/*.js test/*.js worker/*.mjs test/*.mjs; do node --check "$f"; done
+          for f in js/*.js service/*.js demo/*.js test/*.js worker/*.mjs test/*.mjs; do node --check "$f"; done
           for f in *.sh demo/*.sh test/*.sh tools/*.sh; do bash -n "$f"; done
       - run: npm ci --ignore-scripts
       - name: lint

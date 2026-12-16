@@ -33,6 +33,7 @@ sed \
   -e '/<body>/r '"$DIR/demo/body-top.html" \
   -e 's|BACK to close|ESC to close|' \
   -e '/<object id="player"/d' \
+  -e '/wrt:service/d' \
   -e '\|\$WEBAPIS|{r '"$DIR/demo/body-end.html" \
   -e 'd}' \
   "$DIR/index.html" > "$OUT/index.html"

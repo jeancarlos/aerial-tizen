@@ -41,12 +41,14 @@
   </div>
   <object id="player" type="application/avplayer" style="width:1920px;height:1080px;"></object>
   <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script type="module">import { Service } from 'wrt:service'; window.WrtService = Service;</script>
   <script src="js/local-config.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/telemetry.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/relay.js"></script>
   <script src="js/player.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/debug.js"></script>

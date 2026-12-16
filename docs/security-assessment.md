@@ -21,7 +21,8 @@ Last reviewed for release 1.0.2. The project is a Tizen TV app with no server co
 | Corrupt or hostile stored settings | Crash or a stuck player | Settings are validated and clamped on load, and a property-based fuzz test feeds arbitrary stored JSON. |
 | Script injection through a video label in the demo list | Script runs in a visitor's browser | Labels and descriptions are set as text, never as markup, and links carry `noopener noreferrer`. A test covers a hostile label. |
 | The proxy Worker used as an open relay | Bandwidth abuse, hosting arbitrary content | It answers only GET, HEAD and OPTIONS, only for Apple video paths, only for the demo's origins, and passes a fixed set of response headers. Tests cover each refusal. |
-| Apple's CDN served over plain HTTP | A network attacker can alter video in transit | Accepted: Apple publishes these videos over HTTP only, and the app cannot verify them. The app treats the stream as untrusted data and plays it only through the TV's decoder. |
+| Apple's CDN impersonated on the network | A network attacker can alter video in transit | The relay service accepts only a certificate for `sylvan.apple.com` issued under Apple's public roots. If the relay cannot run, AVPlay requests the video directly and the TV decides. Either way the stream is untrusted data and is played only through the TV's decoder. |
+| The relay used by another app on the TV or by the network | Bandwidth abuse, reaching other hosts | It listens on loopback only, answers only GET and HEAD, only for Apple's video paths, always contacts the same host, and passes a fixed set of response headers. Tests cover each refusal. |
 
 ## Assurance case
 
@@ -33,5 +34,5 @@ Last reviewed for release 1.0.2. The project is a Tizen TV app with no server co
 ## Residual risks
 
 - The maintainer account is a single point of failure. Two-factor authentication and the rulesets reduce it, and a second maintainer would reduce it further.
-- Video integrity over HTTP cannot be fixed from this project.
+- If Apple moves the videos to a CA outside its public roots, the relay refuses them until the roots in `service/relay.js` are updated.
 - Fuzzing covers stored settings only.
