@@ -102,8 +102,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
-          ROUTER_URL: http://host.docker.internal:20128
-        run: |
-          ROUTER_API_KEY="$(cat "$HOME/.config/aerial-release/9router.key")"
-          export ROUTER_API_KEY
-          node tools/release-message.js
+          HOME: /home/node/agy-profile
+        run: node tools/release-message.js
