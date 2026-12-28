@@ -4,6 +4,10 @@ Notable changes per release. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+## 1.0.8 - 2026-12-28
+
+- Maintenance release.
+
 ## 1.0.7 - 2026-12-12
 
 - Maintenance release.

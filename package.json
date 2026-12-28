@@ -14,7 +14,7 @@
     "eslint": "10.17.0",
     "fast-check": "5.0.1"
   },
-  "version": "1.0.7",
+  "version": "1.0.8",
   "overrides": {
     "test-exclude": {
       "glob": "^14.0.6",
